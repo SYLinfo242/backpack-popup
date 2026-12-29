@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Попап «Обери рюкзак»</title>
+<meta name="claude:search" content="Інтерактивний попап зі знижкою для магазину тактичного спорядження Fireteam. Розмитий темний фон і зірки-крапки; людина обирає один із шести рюкзаків, він летить у центр, розсипається на зірки, і з'являється випадкова знижка, яка застосовується автоматично. На телефоні рюкзаки гортаються по одному. Є перегляд для комп'ютера і телефона.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Tektur:wght@700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#15100c;--red:#e20011;--ink:#fff;--mute:#cfc8c1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Manrope,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,a{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<style>
+.bar{flex:none;display:flex;align-items:center;gap:8px;padding:6px 16px;background:#15100c;border-bottom:1px solid #2e2d2d;font-size:14px}
+.bar b{font-weight:600;margin-right:auto;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{height:40px;padding:0 14px;border:0;background:#2e2d2d;cursor:pointer;font-weight:600}
+.bar button[aria-pressed=true]{background:#fff;color:#15100c}
+.bar button:hover{filter:brightness(1.15)}
+@media(max-width:700px){.bar .dev{display:none}}
+</style>
+<div class="bar">
+  <b>Макет попапу</b>
+  <button class="dev" id="pa" aria-pressed="true">Комп'ютер</button>
+  <button class="dev" id="ph" aria-pressed="false">Телефон</button>
+  <button id="again">Спочатку</button>
+</div>
+
+<style>
+.wrap{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+.stage{position:relative;width:100%;height:100%;container:stage/size;overflow:hidden;background:#0a0d16;isolation:isolate}
+.phone .stage{position:absolute;left:50%;top:50%;width:390px;height:844px;transform:translate(-50%,-50%) scale(var(--k,1));border-radius:28px;box-shadow:0 0 0 8px #2e2d2d}
+.site{position:absolute;inset:0;background:#070504 url(site.jpg) center/cover;display:grid;place-items:center}
+.site button{height:52px;padding:0 26px;border:0;background:var(--red);font-weight:700;cursor:pointer}
+.pop{position:absolute;inset:0;transition:opacity .4s}
+.pop.off{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.sky{position:absolute;inset:0;background:#080b13 url(back.jpg) center/cover}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#fx{z-index:6}
+.x{position:absolute;right:14px;top:14px;width:48px;height:48px;border:0;border-radius:50%;background:rgba(21,16,12,.6);cursor:pointer;z-index:9;display:grid;place-items:center}
+.x:hover{background:var(--red)}
+
+.pop{--u:min(1cqh,.565cqw)}
+.head{position:absolute;left:calc(50cqw - 83*var(--u));width:calc(66*var(--u));top:50%;translate:0 -50%;z-index:5;transition:opacity .4s,transform .4s}
+.head img{width:calc(24*var(--u));min-width:110px;height:auto;display:block;margin:0 0 calc(6.5*var(--u))}
+h1{--f:calc(8*var(--u));margin:0;font:800 var(--f)/1.08 Tektur,Manrope,sans-serif;letter-spacing:.015em;text-transform:uppercase;white-space:nowrap}
+h1 span{display:block}
+h1 .r{font-size:1.235em;line-height:1.06;color:#f5142a}
+.lead{margin:calc(5.6*var(--u)) 0 0;font-size:max(18px,calc(3.7*var(--u)));line-height:1.3;font-weight:700}
+.note{margin:calc(2*var(--u)) 0 0;font-size:max(15px,calc(2.5*var(--u)));line-height:1.55;font-weight:500;color:#aeb8c9}
+
+.pack{--h:calc(var(--s)*var(--u));position:absolute;left:calc(50cqw + var(--x)*var(--u));bottom:calc(50cqh + var(--y)*var(--u));height:var(--h);translate:-50% 0;padding:0;border:0;background:none;cursor:pointer;z-index:3;transition:left .85s cubic-bezier(.5,0,.15,1),bottom .85s cubic-bezier(.5,0,.15,1),height .85s cubic-bezier(.5,0,.15,1),opacity .5s,filter .5s}
+.pack img{height:100%;width:auto;display:block;margin:auto;transition:transform .35s cubic-bezier(.2,.8,.3,1.3),filter .35s;transform-origin:50% 60%}
+.pop:not(.busy) .pack:hover img,.pop:not(.busy) .pack:focus-visible img{transform:scale(1.05);filter:brightness(1.12) drop-shadow(0 0 16px rgba(120,165,230,.38))}
+.pack:focus-visible{outline-offset:6px}
+.busy .pack{pointer-events:none}
+.busy .pack:not(.on){opacity:0;filter:blur(4px)}
+.pack.on{z-index:5}
+.shake .on img{animation:shake .8s ease-in-out}
+@keyframes shake{0%,100%{transform:none}14%{transform:rotate(-3deg)}30%{transform:rotate(3.5deg)}46%{transform:rotate(-4deg)}62%{transform:rotate(4deg) scale(1.02)}80%{transform:rotate(-2deg) scale(1.04)}}
+.gone .on img{opacity:0;transform:scale(1.04);filter:brightness(1.7) blur(3px);transition:opacity .5s .05s,transform .6s,filter .5s}
+
+.nav,.take,.clone{display:none}
+.nav{align-items:center;gap:14px;transition:opacity .3s}
+.nav button{width:48px;height:48px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.dots{display:flex;gap:9px}.dots i{width:9px;height:9px;border-radius:50%;background:#fff;opacity:.28;transition:opacity .25s,background .25s}.dots i.now{opacity:1;background:var(--red)}
+.busy .nav,.busy .take{opacity:0;pointer-events:none}
+.take{transition:opacity .3s,filter .2s}
+/* Комп'ютер: один великий рюкзак, решта по боках */
+.car .flow::before{content:"";position:absolute;left:calc(50cqw + 38*var(--u));top:50%;width:calc(104*var(--u));height:calc(96*var(--u));translate:-50% -52%;background:radial-gradient(closest-side,rgba(112,146,205,.2),rgba(112,146,205,.07) 55%,transparent);transition:opacity .4s}
+.car.busy .flow::before{opacity:0}
+.car .head{left:calc(50cqw - 80*var(--u));top:auto;bottom:calc(50cqh - 18.5*var(--u));translate:none}
+.car .take{display:grid;position:absolute;left:calc(50cqw - 80*var(--u));top:calc(50cqh + 24*var(--u));width:calc(46*var(--u));min-width:230px;height:max(50px,calc(8.4*var(--u)));font-size:max(16px,calc(2.6*var(--u)));z-index:5}
+.car .nav{display:flex;position:absolute;left:calc(50cqw + 38*var(--u));bottom:calc(50cqh - 47*var(--u));translate:-50% 0;z-index:6}
+.car .pack{transition-duration:.6s;transition-timing-function:cubic-bezier(.3,.7,.2,1)}
+.car .pack img{transition:filter .5s,transform .5s,opacity .5s}
+.car:not(.busy) .pack:not(.mid) img{filter:brightness(.33) saturate(.5) blur(calc(.42*var(--u)))}
+.car:not(.busy) .pack:not(.mid):hover img{filter:brightness(.45) saturate(.6) blur(calc(.2*var(--u)))}
+.car:not(.busy) .pack.far{opacity:0;pointer-events:none}
+.car .pack.mid{z-index:4}
+.car:not(.busy) .pack.mid img{filter:brightness(1.07) drop-shadow(0 0 calc(3*var(--u)) rgba(5,8,16,.85))}
+
+.res{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;opacity:0;visibility:hidden}
+.done .res{opacity:1;visibility:visible;transition:opacity .5s}
+.res h2{margin:0;font:800 clamp(26px,calc(6*var(--u)),58px)/1.1 Tektur,sans-serif;text-transform:uppercase}
+#pct{display:block;font-size:4.1em;line-height:1;margin:.02em 0 .1em;color:#f5142a;transform:scale(.7)}
+.done #pct{transform:none;transition:transform .6s cubic-bezier(.2,1.2,.3,1.2)}
+.ok{display:flex;align-items:center;gap:12px;margin:calc(2.4*var(--u)) 0 0;font-size:clamp(19px,calc(3.3*var(--u)),28px);font-weight:700}
+.ok svg{flex:none}
+.res small{display:block;text-wrap:balance;margin:10px 0 0;font-size:clamp(16px,calc(2.4*var(--u)),20px);color:#aeb8c9}
+.go,.take{place-items:center;width:100%;max-width:380px;height:58px;border:0;background:var(--red);font-weight:700;font-size:18px;text-decoration:none;cursor:pointer}
+.go{display:grid;margin-top:calc(4.4*var(--u))}
+.go:hover,.take:hover{filter:brightness(1.12)}
+
+@container stage (max-aspect-ratio:1/1){
+  .flow{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:clamp(40px,7cqh,76px) 0 clamp(18px,4cqh,40px)}
+  .head{position:static;translate:none;width:100%;padding:0 24px;text-align:center;flex:none}
+  .head img{width:116px;margin:0 auto clamp(14px,3.2cqh,28px)}
+  h1{--f:clamp(24px,min(8.6cqw,5.4cqh),58px)}
+  .lead{margin-top:clamp(12px,2.6cqh,22px);font-size:clamp(18px,5.2cqw,28px)}
+  .note{margin-top:clamp(4px,.9cqh,8px);font-size:clamp(14px,3.9cqw,20px);line-height:1.4}
+  .note .pc{display:none}
+  #packs{flex:1;min-height:0;width:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;margin:clamp(8px,2cqh,20px) 0 0}
+  #packs::-webkit-scrollbar{display:none}
+  #packs.drag{scroll-snap-type:none;cursor:grabbing}
+  .busy #packs{overflow:hidden}
+  .pack{position:relative;left:auto;bottom:auto;translate:none;flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;padding:10px 40px;touch-action:pan-x}
+  .clone{display:block}
+  .pack img{max-width:100%;object-fit:contain}
+  .nav{display:flex;flex:none;margin:clamp(6px,1.4cqh,14px) 0}
+  .take{display:grid;flex:none;width:calc(100% - 48px);height:56px}
+  .res h2{font-size:clamp(28px,8.6cqw,60px)}
+  .go{margin-top:30px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap" id="wrap">
+<div class="stage" id="stage">
+  <div class="site"><button id="reopen">Відкрити попап</button></div>
+  <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="t">
+    <div class="sky"></div>
+    <canvas id="stars"></canvas>
+    <div class="flow">
+      <div class="head" id="head">
+        <img src="logo.png" alt="Fireteam">
+        <h1 id="t"><span>Обери рюкзак</span> <span class="r">для пригод</span></h1>
+        <p class="lead">У кожному захована знижка</p>
+        <p class="note"><span class="pc">Обери той, з яким вирушиш у дорогу.<br></span>Вибір лише один, тож довірся інтуїції.</p>
+      </div>
+      <div id="packs"></div>
+      <div class="nav" id="nav">
+        <button id="prev" aria-label="Попередній рюкзак"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 2L3 11l9 9"/></svg></button>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <button id="next" aria-label="Наступний рюкзак"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M2 2l9 9-9 9"/></svg></button>
+      </div>
+      <button class="take" id="take">Обрати цей рюкзак</button>
+    </div>
+    <div class="res" id="res" aria-live="polite">
+      <h2>Твоя знижка <span id="pct"></span></h2>
+      <p class="ok"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="13" stroke="#fff" stroke-width="2"/><path d="M8 14.5l4 4 8-9" stroke="#fff" stroke-width="2.4"/></svg>Уже застосована</p>
+      <small>Побачиш її в кошику, нічого вводити не треба</small>
+      <a class="go" id="go" href="https://fireteam.com.ua/" target="_blank" rel="noopener">Перейти до покупок</a>
+    </div>
+    <canvas id="fx"></canvas>
+    <button class="x" id="close" aria-label="Закрити"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2l14 14M16 2L2 16"/></svg></button>
+  </div>
+</div>
+</div>
+
+<script>
+{
+/* Знижки, промокоди та шанси (w). Це зразок: на сайті результат має видавати сервер. */
+const PRIZES=[{p:5,code:'FIRE5',w:30},{p:10,code:'FIRE10',w:30},{p:15,code:'FIRE15',w:24},{p:20,code:'FIRE20',w:16}];
+const PACKS=['пісочний','чорний','бежевий','олива','камуфляжний','темно-сірий'];
+const $=i=>document.getElementById(i),pop=$('pop'),stage=$('stage');
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const wait=ms=>new Promise(r=>setTimeout(r,calm.matches?0:ms));
+const tall=()=>stage.clientWidth<=stage.clientHeight;
+let chosen=null,run=0,cur=0;
+
+$('packs').innerHTML=PACKS.map((n,i)=>`<button class="pack" data-i="${i}" aria-label="Рюкзак ${i+1}: ${n}"><img src="pack${i+1}.webp" alt="" draggable="false"></button>`).join('');
+const packs=[...document.querySelectorAll('.pack')];
+/* Копії по краях: завдяки їм на телефоні рюкзаки гортаються по колу */
+const EDGE=2,copy=i=>{const c=packs[i].cloneNode(true);c.classList.add('clone');c.tabIndex=-1;c.setAttribute('aria-hidden','true');return c};
+$('packs').prepend(...[4,5].map(copy));$('packs').append(...[0,1].map(copy));
+function spot(b,x,y,s){for(const[k,v]of Object.entries({x,y,s}))b.style.setProperty('--'+k,v)}
+/* x — зсув від центра, y — низ рюкзака відносно середини екрана, s — висота; усе в одиницях --u */
+function place(){packs.forEach((b,i)=>{
+  const d=(i-cur+9)%6-3,a=Math.abs(d),h=a?46:76;spot(b,38+Math.sign(d)*(a>1?46:31),a?-23:-34,h);b.classList.toggle('mid',!a);b.classList.toggle('far',a>1)})}
+place();
+
+function draw(){let r=Math.random()*PRIZES.reduce((a,z)=>a+z.w,0);return PRIZES.find(z=>(r-=z.w)<0)||PRIZES[0]}
+function show(z){$('pct').textContent=`−${z.p}%`}
+async function pick(i){
+  if(chosen)return;
+  if(tall()){clearTimeout(calmT);jump(i+EDGE)}   /* зупиняємо гортання рівно на обраному */
+  const me=++run,b=packs[i],z=draw();chosen={i,z};show(z);
+  b.classList.add('on');pop.classList.add('busy');
+  $('head').style.cssText='opacity:0;transform:translateY(-14px);visibility:hidden';
+  spot(b,0,-31,62);
+  await wait(tall()?350:900);if(me!==run)return;
+  pop.classList.add('shake');await wait(800);if(me!==run)return;
+  pop.classList.remove('shake');scatter(b.querySelector('img'));pop.classList.add('gone');
+  await wait(850);if(me!==run)return;
+  pop.classList.add('done');applyDiscount(z.code);$('go').focus({preventScroll:true});
+}
+/* На сайті тут код додається в кошик через сервер магазину. У макеті нічого не надсилається. */
+function applyDiscount(code){}
+function reset(){
+  run++;chosen=null;bits=[];pop.classList.remove('busy','shake','gone','done','off');
+  packs.forEach(b=>b.classList.remove('on'));place();$('head').style.cssText='';
+}
+/* Телефон: гортання по одному рюкзаку */
+const row=$('packs');
+$('dots').innerHTML=PACKS.map(()=>'<i></i>').join('');
+const at=()=>Math.round(row.scrollLeft/(row.clientWidth||1)),jump=p=>row.scrollTo({left:p*row.clientWidth,behavior:'instant'});
+let goal=null,calmT=0;
+function mark(){if(tall())cur=(at()-EDGE+6)%6;[...$('dots').children].forEach((d,i)=>d.classList.toggle('now',i===cur))}
+function settle(){if(!tall()||drag)return;goal=null;const p=at();if(p<EDGE)jump(p+6);else if(p>EDGE+5)jump(p-6);mark()}
+function slide(step,from){
+  if(!tall()){cur=(cur+step+6)%6;place();mark();return}
+  let g=(from??goal??at())+step;
+  if(g>9||g<0){const m=g>9?-6:6;row.scrollTo({left:row.scrollLeft+m*row.clientWidth,behavior:'instant'});g+=m}
+  goal=g;row.scrollTo({left:g*row.clientWidth,behavior:calm.matches?'instant':'smooth'});
+}
+row.addEventListener('scroll',()=>{mark();clearTimeout(calmT);calmT=setTimeout(settle,110)},{passive:true});
+$('prev').onclick=()=>slide(-1);$('next').onclick=()=>slide(1);$('take').onclick=()=>{settle();pick(cur)};
+row.addEventListener('click',e=>{if(e.target.closest('.clone')&&!moved){settle();pick(cur)}});
+addEventListener('keydown',e=>{if(chosen)return;if(e.key==='ArrowLeft')slide(-1);if(e.key==='ArrowRight')slide(1)});
+let drag=null,moved=false;   /* перетягування мишкою */
+row.addEventListener('pointerdown',e=>{moved=false;if(e.pointerType==='mouse'&&!chosen)drag={x:e.clientX,l:row.scrollLeft,c:at()}});
+addEventListener('pointermove',e=>{if(!drag)return;const d=(e.clientX-drag.x)/k;if(Math.abs(d)>6){moved=true;if(tall()){row.classList.add('drag');row.scrollLeft=drag.l-d}}});
+addEventListener('pointerup',e=>{if(!drag)return;const d=(e.clientX-drag.x)/k,c=drag.c;drag=null;if(moved){slide(d<-40?1:d>40?-1:0,c);setTimeout(()=>row.classList.remove('drag'),450)}});
+packs.forEach((b,i)=>b.addEventListener('click',()=>{if(moved)return;if(!tall()&&i!==cur)slide(i-cur);else pick(i)}));
+$('again').onclick=reset;
+$('close').onclick=()=>pop.classList.add('off');
+$('reopen').onclick=()=>pop.classList.remove('off');
+addEventListener('keydown',e=>{if(e.key==='Escape')pop.classList.add('off')});
+let k=1;
+function fit(){k=$('wrap').classList.contains('phone')?Math.min(1,($('wrap').clientHeight-32)/844,($('wrap').clientWidth-32)/390):1;stage.style.setProperty('--k',k)}
+new ResizeObserver(fit).observe($('wrap'));
+function view(ph){$('wrap').classList.toggle('phone',ph);$('pa').setAttribute('aria-pressed',!ph);$('ph').setAttribute('aria-pressed',ph);fit();size()}
+$('pa').onclick=()=>view(false);$('ph').onclick=()=>view(true);
+
+/* Зірки-крапки вгорі; обраний рюкзак розсипається на такі самі зірки */
+const sc=$('stars'),fx=$('fx'),S=sc.getContext('2d'),X=fx.getContext('2d');
+let W=0,H=0,stars=[],bits=[];
+function size(){
+  W=stage.clientWidth;H=stage.clientHeight;pop.classList.toggle('car',!tall());if(!chosen)place();const D=Math.min(devicePixelRatio||1,2);
+  for(const c of[sc,fx]){c.width=W*D;c.height=H*D;c.getContext('2d').setTransform(D,0,0,D,0,0)}
+  const n=Math.round(Math.min(190,W*H/5200));
+  stars=Array.from({length:n},()=>{const y=Math.random()**1.5*.62;return{x:Math.random()*W,y:y*H,r:Math.random()**3*1.3+.55,a:(1-y/.68)*(.45+Math.random()*.55),o:Math.random()*6.3,v:.5+Math.random()*1.3}});
+  const a=stage.getBoundingClientRect(),q=$('head').getBoundingClientRect(),z=16;   /* без зірок під текстом */
+  stars=stars.filter(e=>{const x=e.x+a.left/k-q.left/k,y=e.y+a.top/k-q.top/k;return x<-z||y<-z||x>q.width/k+z||y>q.height/k+z});
+  sky(0);if(tall())jump(cur+EDGE);mark();
+}
+function sky(t){
+  S.clearRect(0,0,W,H);S.fillStyle='#e6efff';
+  for(const s of stars){S.globalAlpha=s.a*(calm.matches?1:.68+.32*Math.sin(t*s.v+s.o));S.beginPath();S.arc(s.x,s.y,s.r,0,7);S.fill()}
+}
+function scatter(im){
+  if(calm.matches)return;const s=stage.getBoundingClientRect(),r=im.getBoundingClientRect(),w=r.width/k,h=r.height/k,x0=(r.left-s.left)/k,y0=(r.top-s.top)/k;
+  const N=52,M=Math.round(N*h/w),c=document.createElement('canvas');c.width=N;c.height=M;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,N,M);
+  const d=g.getImageData(0,0,N,M).data;
+  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const q=(j*N+i)*4;if(d[q+3]<140||Math.random()<.25)continue;
+    const a=Math.random()*6.28,v=(.04+Math.random()**2*.42)*Math.min(W,H);
+    bits.push({x:x0+(i+Math.random())*w/N,y:y0+(j+Math.random())*h/M,vx:Math.cos(a)*v+(i/N-.5)*W*.12,vy:Math.sin(a)*v-H*.09,l:-(1-j/M)*.12-Math.random()*.12,m:1+Math.random()*1.3,r:.7+Math.random()*1.5,c:`rgb(${Math.min(255,d[q]*1.5+30)},${Math.min(255,d[q+1]*1.5+34)},${Math.min(255,d[q+2]*1.5+44)})`})}
+}
+let last=0,had=false;
+function loop(ms){
+  const t=ms/1000,dt=Math.min(.05,t-last);last=t;
+  if(!calm.matches&&!pop.classList.contains('off')){
+    sky(t);
+    if(bits.length||had){
+      had=bits.length>0;X.clearRect(0,0,W,H);bits=bits.filter(s=>(s.l+=dt/s.m)<1);
+      for(const s of bits){const f=Math.max(0,s.l);if(f){s.vx*=1-dt*.9;s.vy*=1-dt*.9;s.x+=s.vx*dt;s.y+=s.vy*dt}
+        X.globalAlpha=(1-f)**1.3;X.fillStyle=f<.3?s.c:'#dfeaff';X.beginPath();X.arc(s.x,s.y,s.r*(1-f*.35),0,7);X.fill()}
+      X.globalAlpha=1}
+  }
+  requestAnimationFrame(loop)}
+const ro=new ResizeObserver(size);ro.observe(stage);
+calm.addEventListener('change',()=>sky(0));
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
